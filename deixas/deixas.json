@@ -16,6 +16,18 @@
 "file": "deixas/4.mp3"
 },
 {
+"name": "All Together",
+"file": "deixas/all-together.mp3"
+},
+{
+"name": "Attention",
+"file": "deixas/attention.mp3"
+},
+{
+"name": "Attention Everybody",
+"file": "deixas/attention-everybody.mp3"
+},
+{
 "name": "Bass",
 "file": "deixas/bass.mp3"
 },
@@ -36,20 +48,64 @@
 "file": "deixas/build-up.mp3"
 },
 {
+"name": "Change",
+"file": "deixas/change.mp3"
+},
+{
+"name": "Change Again",
+"file": "deixas/change-again.mp3"
+},
+{
+"name": "Cheers everybody",
+"file": "deixas/cheers-everybody.mp3"
+},
+{
 "name": "Chorus",
 "file": "deixas/chorus.mp3"
+},
+{
+"name": "Crescendo",
+"file": "deixas/crescendo.mp3"
 },
 {
 "name": "Destroy the stage",
 "file": "deixas/destroy-the-stage.mp3"
 },
 {
+"name": "Double Break",
+"file": "deixas/double-break.mp3"
+},
+{
+"name": "Drum Stop",
+"file": "deixas/drum-stop.mp3"
+},
+{
 "name": "Drums",
 "file": "deixas/drums.mp3"
 },
 {
+"name": "Drums Fill",
+"file": "deixas/drums-fill.mp3"
+},
+{
+"name": "Ending",
+"file": "deixas/ending.mp3"
+},
+{
 "name": "Everybody",
 "file": "deixas/everybody.mp3"
+},
+{
+"name": "Everybody Stop",
+"file": "deixas/everybody-stop.mp3"
+},
+{
+"name": "Everybody Stop Except Bass",
+"file": "deixas/everybody-stop-except-bass.mp3"
+},
+{
+"name": "Faster",
+"file": "deixas/faster.mp3"
 },
 {
 "name": "Guitar Left",
@@ -62,6 +118,10 @@
 {
 "name": "Guitars",
 "file": "deixas/guitars.mp3"
+},
+{
+"name": "Hi-Hat",
+"file": "deixas/hi-hat.mp3"
 },
 {
 "name": "Instrumental",
@@ -88,6 +148,14 @@
 "file": "deixas/last-chorus.mp3"
 },
 {
+"name": "Last Note Long",
+"file": "deixas/last-note-long.mp3"
+},
+{
+"name": "Last Note Short",
+"file": "deixas/last-note-short.mp3"
+},
+{
 "name": "Last time",
 "file": "deixas/last-time.mp3"
 },
@@ -96,8 +164,36 @@
 "file": "deixas/let-s-go.mp3"
 },
 {
+"name": "Link",
+"file": "deixas/link.mp3"
+},
+{
 "name": "More energy",
 "file": "deixas/more-energy.mp3"
+},
+{
+"name": "Only Bass",
+"file": "deixas/only-bass.mp3"
+},
+{
+"name": "Only Drums",
+"file": "deixas/only-drums.mp3"
+},
+{
+"name": "Only Guitar Left",
+"file": "deixas/only-guitar-left.mp3"
+},
+{
+"name": "Only Guitar Right",
+"file": "deixas/only-guitar-right.mp3"
+},
+{
+"name": "Only Guitars",
+"file": "deixas/only-guitars.mp3"
+},
+{
+"name": "Only Keyboard",
+"file": "deixas/only-keyboard.mp3"
 },
 {
 "name": "Outro",
@@ -120,12 +216,44 @@
 "file": "deixas/riff.mp3"
 },
 {
+"name": "Show them who you are",
+"file": "deixas/show-them-who-you-are.mp3"
+},
+{
+"name": "Shuffle",
+"file": "deixas/shuffle.mp3"
+},
+{
+"name": "Silence",
+"file": "deixas/silence.mp3"
+},
+{
+"name": "Snare",
+"file": "deixas/snare.mp3"
+},
+{
 "name": "Solo",
 "file": "deixas/solo.mp3"
 },
 {
+"name": "Song Start",
+"file": "deixas/song-start.mp3"
+},
+{
+"name": "Special",
+"file": "deixas/special.mp3"
+},
+{
 "name": "Stop",
 "file": "deixas/stop.mp3"
+},
+{
+"name": "Theme",
+"file": "deixas/theme.mp3"
+},
+{
+"name": "Triplet",
+"file": "deixas/triplet.mp3"
 },
 {
 "name": "Verse",

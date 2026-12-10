@@ -108,8 +108,9 @@ canvas{width:100%;height:90px;display:block;border-radius:10px;background:var(--
  <div class="card" style="margin-bottom:16px"><label class="note" style="margin:0"><input type="checkbox" id="useSite" checked> Usar a biblioteca de deixas do site</label><div class="note" id="libInfo" style="margin-top:6px"></div></div>
  <details class="card" id="guide" style="margin-bottom:16px"><summary style="cursor:pointer;font-weight:600">Guia: que deixas gravar e como</summary>
   <div class="grid" style="margin-bottom:0">
-   <div><b>Secções</b><ul class="note" style="margin:6px 0 0;padding-left:18px"><li>One, Two, Three, Four (ficheiros 1, 2, 3, 4)</li><li>Intro, Verse, Pre-Chorus, Chorus</li><li>Bridge, Solo, Interlude, Instrumental</li><li>Break, Riff, Last Chorus, Outro</li><li>Repeat, Stop, Key Change</li></ul></div>
-   <div><b>Instrumentos e frases</b><ul class="note" style="margin:6px 0 0;padding-left:18px"><li>Guitar Left, Guitar Right, Guitars</li><li>Bass, Drums, Keys, Vocals, Everybody</li><li>Destroy the stage, Let's go, More energy</li><li>Last time, Ready?, Build up, Big ending</li></ul></div>
+   <div><b>Secções</b><ul class="note" style="margin:6px 0 0;padding-left:18px"><li>One, Two, Three, Four (ficheiros 1, 2, 3, 4)</li><li>Song Start (dito antes do nome da música)</li><li>Intro, Verse, Pre-Chorus, Chorus, Last Chorus</li><li>Bridge, Solo, Interlude, Instrumental, Special, Theme</li><li>Break, Double Break, Riff, Link, Outro, Ending</li></ul></div>
+   <div><b>Instrumentos</b><ul class="note" style="margin:6px 0 0;padding-left:18px"><li>Guitar Left, Guitar Right, Guitars</li><li>Bass, Drums, Keys, Vocals, Snare, Hi-Hat</li><li>Only Guitars, Only Guitar Left, Only Guitar Right</li><li>Only Drums, Only Bass, Only Keyboard</li><li>Everybody, All Together</li></ul></div>
+   <div><b>Chamadas e frases</b><ul class="note" style="margin:6px 0 0;padding-left:18px"><li>Attention, Attention Everybody, Ready?</li><li>Everybody Stop, Everybody Stop Except Bass, Stop, Silence</li><li>Repeat, Change, Change Again, Key Change</li><li>Drums Fill, Drum Stop, Faster, Crescendo, Triplet, Shuffle, Build up</li><li>Last time, Last Note Long, Last Note Short, Big ending</li><li>Let's go, More energy, Destroy the stage, Show them who you are, Cheers everybody</li></ul></div>
    <div><b>Como gravar</b><ul class="note" style="margin:6px 0 0;padding-left:18px"><li>O nome do ficheiro é a deixa: <i>Chorus.wav</i></li><li>Frase curta, cabe num compasso (menos de 2 s)</li><li>Voz firme e clara, sempre à mesma distância do micro</li><li>WAV ou MP3</li><li>O silêncio do início é cortado sozinho; corta o do fim</li><li>Todas ao mesmo volume (−3 dB)</li></ul></div>
   </div>
   <p class="note" style="margin:10px 0 0">Ligação automática às secções do Guitar Pro: Verse/Verso = Verse, Chorus/Refrão = Chorus, Bridge/Ponte = Bridge, Outro/Final/Finale = Outro. "Verse 2" usa Verse. Avisos de instrumentos usam Guitar Left/Right, Guitars, Bass, Drums, Keys, Vocals e Everybody.</p>
@@ -172,7 +173,7 @@ canvas{width:100%;height:90px;display:block;border-radius:10px;background:var(--
 <script type="importmap">{"imports":{"onnxruntime-web":"https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/esm/ort.min.js"}}</script>
 <script type="module">
 // in-browser English voice (Piper "ryan") for the song name; model is cached after the first use
-window.rkSpeak = async (text, onProgress) => { const tts = await import('./lib/vits-web.js'); globalThis.RK_LENGTH = 1.15; return tts.predict({text, voiceId: 'en_US-ryan-medium'}, onProgress); };
+window.rkSpeak = async (text, onProgress) => { const tts = await import('./lib/vits-web.js'); globalThis.RK_LENGTH = 1.0; return tts.predict({text, voiceId: 'en_US-ryan-medium'}, onProgress); };
 </script>
 <script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
@@ -206,7 +207,7 @@ function guessName(file) {
 const SYN = {verse: 'verse', verso: 'verse', chorus: 'chorus', refrao: 'chorus', refrain: 'chorus', 'post chorus': 'chorus', 'pre chorus': 'pre chorus', prechorus: 'pre chorus', 'pre refrao': 'pre chorus',
   bridge: 'bridge', ponte: 'bridge', 'middle 8': 'bridge', 'middle eight': 'bridge', intro: 'intro', introducao: 'intro', outro: 'outro', final: 'outro', finale: 'outro', fim: 'outro', ending: 'outro', end: 'outro', coda: 'outro',
   solo: 'solo', 'guitar solo': 'solo', 'solo guitar': 'solo', interlude: 'interlude', interludio: 'interlude', break: 'break', breakdown: 'break', instrumental: 'instrumental', riff: 'riff',
-  'last chorus': 'last chorus', 'final chorus': 'last chorus', 'ultimo refrao': 'last chorus'};
+  'last chorus': 'last chorus', 'final chorus': 'last chorus', 'ultimo refrao': 'last chorus', link: 'link', ligacao: 'link', special: 'special', especial: 'special', theme: 'theme', tema: 'theme', ending: 'ending', 'double break': 'double break'};
 const cueKey = s => { const n = norm(s).replace(/\s*\d+$/, '').replace(/\s+[a-z]$/, '').trim(); return SYN[n] || n; };
 function bestCue(name) { const k = cueKey(name); const c = S.cues.find(c => cueKey(c.name) === k); return c ? c.name : ''; }
 const INSTC = new Set(['guitar left', 'guitar right', 'guitars', 'bass', 'drums', 'keys', 'vocals', 'everybody']);
@@ -690,6 +691,8 @@ $('gen').addEventListener('click', async () => {
     const [k0L, k0R] = await renderClickCues(vC, vQ, 0, S.len);
     // song name before everything: pad the start when there is no room
     let nameBuf = null; if ($('oName').checked && $('song').value.trim()) { tick('A dizer o nome da música…'); nameBuf = await songName($('song').value.trim()); }
+    // "Song start!" before the song name, like the band's click tracks
+    if ($('oName').checked) { const ss = S.cues.find(c => norm(c.name) === 'song start'); if (ss) { const a = await cueBuf(ss); if (!nameBuf) nameBuf = a; else { const g = Math.round(0.25 * SR), b = ctx().createBuffer(2, a.length + g + nameBuf.length, SR); for (let ch = 0; ch < 2; ch++) { const o = b.getChannelData(ch); o.set(a.getChannelData(Math.min(ch, a.numberOfChannels - 1))); o.set(nameBuf.getChannelData(Math.min(ch, nameBuf.numberOfChannels - 1)), a.length + g); } nameBuf = b; } } }
     const plan = await cuePlan(), firstT = Math.min(S.len / SR, S.clicks.length ? S.clicks[0].t : beatTime(0), S.onset || 1e9, ...plan.map(x => x.t));
     const P = nameBuf ? Math.max(0, Math.round((0.3 + nameBuf.duration + 0.6 - firstT) * SR)) : 0, LEN = S.len + P;
     const kL = new Float32Array(LEN), kR = new Float32Array(LEN); kL.set(k0L, P); kR.set(k0R, P);
