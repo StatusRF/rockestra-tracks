@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rockestra backing tracks</title>
+<meta name="claude:search" content="Ferramenta passo a passo para músicos: carrega as pistas separadas de uma música, as tabs e deixas faladas gravadas, e gera para cada instrumento uma backing track sem esse instrumento, uma clicktrack com voice pointers e uma versão de ensaio. Parece uma folha de ensaio com passos numerados e tabelas de pistas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a practical rehearsal tool for the band, direct, in Portuguese.
+   IDEA: the band's own look: a black stage, bone-white lettering, the dark red rings of the logo.
+   PICTURE: the working tool itself under the logo; step rail, then the current step's table.
+   COLOUR and TYPE: black and charcoal, bone #ece4d0, blood red #a3202a; Big Shoulders Display + Inter.
+   LAYOUT: one column up to 1100px, logo beside the title, stacks on phones. */
+:root{color-scheme:dark;
+ --bg:#0e0d0d;--ink:#ece4d0;--soft:#b3aa98;--line:#353130;--panel:#1a1817;
+ --red:#000;--red2:#d0434c;--tape:#a3202a;--tapeink:#fff6e6;--ok:#7fd39a;--bad:#ff8a80}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:#000;color:var(--ink);border-bottom:1px solid var(--line);padding:clamp(20px,3vw,36px) max(5vw,16px) 0}
+h1{font:800 clamp(32px,5vw,48px)/1.05 'Big Shoulders Display',Impact,sans-serif;margin:0 0 6px;text-wrap:balance;letter-spacing:.01em}
+header p{margin:0 0 18px;max-width:64ch;color:var(--soft)}
+.top{display:flex;gap:clamp(14px,3vw,28px);align-items:center}.top img{width:clamp(84px,14vw,132px);height:auto;flex:none;border-radius:50%}
+.rail{display:flex;flex-wrap:wrap;gap:6px}
+.rail button{all:unset;cursor:pointer;padding:10px 16px 12px;border-radius:10px 10px 0 0;background:#1e1b1a;color:var(--soft);font:700 17px 'Big Shoulders Display',sans-serif;letter-spacing:.03em;min-height:44px;box-sizing:border-box}
+.rail button[aria-current=step]{background:var(--bg);color:var(--ink)}
+.rail button.done::after{content:" ✓";color:var(--red2)}
+.rail button.cfg{margin-left:auto}
+.stepnav{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px max(5vw,16px);background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.rail button:focus-visible{outline:3px solid var(--red2)}
+main{max-width:1100px;margin:0 auto;padding:clamp(20px,3vw,40px) max(5vw,16px) 64px}
+h2{font:800 32px/1.05 'Big Shoulders Display',sans-serif;margin:0 0 6px}
+.lead{color:var(--soft);margin:0 0 20px;max-width:70ch}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:26px;text-align:center;background:var(--panel);cursor:pointer}
+.drop.over{border-color:var(--red2);background:color-mix(in srgb,var(--tape) 14%,var(--panel))}
+.drop strong{display:block;font-size:17px}
+.drop span{color:var(--soft);font-size:14px}
+table{width:100%;border-collapse:collapse;margin:18px 0;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--soft);font-weight:600;border-bottom:1px solid var(--line);padding:8px 8px}
+td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:middle}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=text],input[type=number],select{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:40px;width:100%}
+input[type=number]{width:6.5em}
+input[type=range]{width:100%;accent-color:var(--red2)}
+.btn{font:600 16px Inter,sans-serif;padding:10px 18px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.btn.main{background:var(--tape);border-color:#c4323c;color:var(--tapeink)}
+.btn.small{padding:6px 12px;min-height:36px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red2);outline-offset:1px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin:16px 0}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--panel)}
+.card label{display:block;font-size:14px;color:var(--soft);margin-bottom:6px}
+.note{font-size:14px;color:var(--soft)}
+.msg{padding:10px 14px;border-radius:10px;background:var(--panel);border-left:4px solid var(--tape);margin:14px 0}
+.msg.bad{border-left-color:var(--bad)}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;width:0;background:var(--red2);transition:width .2s}
+canvas{width:100%;height:90px;display:block;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
+.outs a,.outs button{margin:4px 6px 4px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.chips select{width:auto;min-width:8em}
+.chip{display:inline-flex;align-items:center;gap:2px;padding:2px 4px 2px 10px;border-radius:99px;background:#2a2524;border:1px solid var(--line);font-size:14px;white-space:nowrap}
+.chip button{all:unset;cursor:pointer;width:26px;height:26px;text-align:center;line-height:26px;border-radius:50%;color:var(--soft)}.chip button:hover,.chip button:focus-visible{background:var(--tape);color:#fff}
+.task summary{cursor:pointer;list-style:none}.task summary::-webkit-details-marker{display:none}.task summary h3::after{content:'▾';margin-left:6px;color:var(--soft);font-size:16px}.task[open] summary h3::after{content:'▴'}
+.play{flex:none;width:90px;height:90px;border-radius:10px;padding:0;border:0;background:var(--tape);color:var(--tapeink);font-size:40px;line-height:1;cursor:pointer}.play:focus-visible{outline:3px solid var(--red2)}#wave{cursor:pointer}
+.player{display:flex;align-items:center;gap:10px;flex:1;justify-content:center;min-width:0}.player input{max-width:360px}.player .t{font-variant-numeric:tabular-nums;font-size:14px;color:var(--soft);white-space:nowrap}
+.task{border:1px solid var(--line);border-radius:12px;padding:16px;margin:16px 0;background:var(--panel)}.task h3{margin:0 0 6px;font:800 22px/1.1 'Big Shoulders Display',sans-serif;display:flex;align-items:center;gap:10px}.task .num{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--tape);color:var(--tapeink);font-size:17px}.task p{margin:0 0 12px}
+.tag.ok{background:color-mix(in srgb,var(--ok) 20%,transparent);color:var(--ok);font:600 12px Inter,sans-serif}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--line);color:var(--ink)}
+
+.scroll{overflow-x:auto}
+[hidden]{display:none!important}
+@media(max-width:600px){table{font-size:13px}.rail button{font-size:15px;padding:8px 12px}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header>
+ <div class="top"><img alt="Rockestra" src="data:image/jpeg;base64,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"><div>
+ <h1>Backing tracks Rockestra</h1>
+ <p>Carrega as pistas de uma música e as tabs. A ferramenta junta as deixas da biblioteca e gera, para cada instrumento, a música sem esse instrumento, a clicktrack com deixas e uma versão de ensaio.</p></div></div>
+ <nav class="rail" id="rail" aria-label="Passos"></nav>
+</header>
+<div class="stepnav" id="stepnav"></div>
+<main id="main">
+<section data-step="0">
+ <h2>Pistas</h2>
+ <p class="lead">Arrasta todas as pistas da música (MP3 ou WAV, todas com o mesmo início, como vêm do Karaoke Version). Confirma o nome de cada instrumento e qual é a pista do click.</p>
+ <div class="row" style="margin-bottom:14px"><div style="flex:1 1 260px"><label class="note" for="song">Nome da música</label><input type="text" id="song" placeholder="Ex.: Thriller"></div></div>
+ <div class="drop" id="dropStems" tabindex="0" role="button"><strong>Larga aqui as pistas ou clica para escolher</strong><span>Podes largar várias de uma vez</span></div>
+ <input type="file" id="fileStems" multiple accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" hidden>
+ <div class="scroll"><table id="tStems"></table></div>
+</section>
+
+<section data-step="1" hidden>
+ <h2>Tabs</h2>
+ <p class="lead">Opcional, mas recomendado. Os ficheiros de tab (Guitar Pro, PDF) vão dentro do pacote de cada instrumento. Um ficheiro Guitar Pro com secções marcadas (Intro, Verse, Chorus) dá a estrutura da música automaticamente, incluindo repetições.</p>
+ <div class="drop" id="dropTabs" tabindex="0" role="button"><strong>Larga aqui as tabs ou clica para escolher</strong><span>.gp, .gp5, .gpx, .gp4, .pdf, .mscz…</span></div>
+ <input type="file" id="fileTabs" multiple hidden>
+ <div class="scroll"><table id="tTabs"></table></div>
+</section>
+
+<section data-step="2" hidden>
+ <h2>Definições: biblioteca de deixas</h2>
+ <p class="lead">O site já traz uma biblioteca de deixas, usada automaticamente em todas as músicas. Só precisas de vir aqui para trocar ou acrescentar deixas. Uma deixa tua com o mesmo nome substitui a do site, e fica guardada neste browser.</p>
+ <div class="card" style="margin-bottom:16px"><label class="note" style="margin:0"><input type="checkbox" id="useSite" checked> Usar a biblioteca de deixas do site</label><div class="note" id="libInfo" style="margin-top:6px"></div></div>
+ <details class="card" id="guide" style="margin-bottom:16px"><summary style="cursor:pointer;font-weight:600">Guia: que deixas gravar e como</summary>
+  <div class="grid" style="margin-bottom:0">
+   <div><b>Secções</b><ul class="note" style="margin:6px 0 0;padding-left:18px"><li>One, Two, Three, Four (ficheiros 1, 2, 3, 4)</li><li>Intro, Verse, Pre-Chorus, Chorus</li><li>Bridge, Solo, Interlude, Instrumental</li><li>Break, Riff, Last Chorus, Outro</li><li>Repeat, Stop, Key Change</li></ul></div>
+   <div><b>Instrumentos e frases</b><ul class="note" style="margin:6px 0 0;padding-left:18px"><li>Guitar Left, Guitar Right, Guitars</li><li>Bass, Drums, Keys, Vocals, Everybody</li><li>Destroy the stage, Let's go, More energy</li><li>Last time, Ready?, Build up, Big ending</li></ul></div>
+   <div><b>Como gravar</b><ul class="note" style="margin:6px 0 0;padding-left:18px"><li>O nome do ficheiro é a deixa: <i>Chorus.wav</i></li><li>Frase curta, cabe num compasso (menos de 2 s)</li><li>Voz firme e clara, sempre à mesma distância do micro</li><li>WAV ou MP3</li><li>O silêncio do início é cortado sozinho; corta o do fim</li><li>Todas ao mesmo volume (−3 dB)</li></ul></div>
+  </div>
+  <p class="note" style="margin:10px 0 0">Ligação automática às secções do Guitar Pro: Verse/Verso = Verse, Chorus/Refrão = Chorus, Bridge/Ponte = Bridge, Outro/Final/Finale = Outro. "Verse 2" usa Verse. Avisos de instrumentos usam Guitar Left/Right, Guitars, Bass, Drums, Keys, Vocals e Everybody.</p>
+ </details>
+ <div class="drop" id="dropCues" tabindex="0" role="button"><strong>Larga aqui as tuas deixas ou clica para escolher</strong><span>Uma frase por ficheiro; o nome do ficheiro é o nome da deixa</span></div>
+ <input type="file" id="fileCues" multiple accept="audio/*,.mp3,.wav,.m4a,.ogg" hidden>
+ <div class="scroll"><table id="tCues"></table></div>
+</section>
+
+<section data-step="3" hidden>
+ <h2>Estrutura</h2>
+ <p class="lead">A ferramenta alinha a música e coloca as deixas sozinha. Se quiseres, ouve com o <b>▶</b>. Depois carrega em <b>Seguinte</b>.</p>
+ <div class="row" id="anaRow"><button class="btn main" id="analyse">Analisar a música</button><span class="note" id="anaInfo"></span></div>
+ <div class="bar" id="anaBarW" hidden><i id="anaBar"></i></div>
+ <div id="structUI" hidden>
+  <div class="msg" id="summary"></div>
+  <div class="row" style="flex-wrap:nowrap;align-items:flex-start"><button class="play" id="pp" aria-label="Tocar a música toda">▶</button><canvas id="wave" style="flex:1;min-width:0" aria-label="Esquema da música: clica para saltar para esse ponto"></canvas></div><div class="note" id="ptime" style="margin-top:4px;padding-left:100px"></div>
+  <details class="task"><summary><h3 style="display:inline-flex"><span class="num">A</span>Início da música <span class="tag ok" id="autoTag">acertado automaticamente</span></h3></summary>
+   <p class="note" id="autoInfo"></p>
+   <p class="note">Só se soar desfasado: carrega em <b>Ouvir o início</b>: o bip agudo tem de cair na primeira nota. Se não cair, usa <b>Mais cedo</b> ou <b>Mais tarde</b> (1 clique de cada vez).</p>
+   <div class="row"><button class="btn" id="fcPrev">◀ Mais cedo</button><button class="btn" id="fcPlay">▶ Ouvir o início</button><button class="btn" id="fcNext">Mais tarde ▶</button><span class="note" id="firstInfo"></span></div>
+   <div class="row" style="margin-top:10px"><label class="note" for="firstClick">Compasso 1 no clique nº</label><input type="number" id="firstClick" min="1" value="1"></div>
+   <div class="grid" style="margin:10px 0 0">
+    <div class="card" id="manualCard"><label for="bpb">Sem tab: tempos por compasso</label><input type="number" id="bpb" min="1" max="16" value="4"></div>
+    <div class="card" id="noClickCard" hidden><label for="bpm">Sem click: andamento (BPM) e início (s)</label><div class="row"><input type="number" id="bpm" min="30" max="300" value="120" aria-label="BPM"><input type="number" id="offset" step="0.01" value="0" aria-label="Início em segundos"></div></div>
+   </div>
+  </details>
+  <details class="task"><summary><h3 style="display:inline-flex"><span class="num">B</span>Ver ou mudar as deixas (opcional)</h3></summary>
+   <p class="note">1. Carrega em <b>Ouvir</b> em duas ou três secções da tabela. Se uma estiver no compasso errado, muda o número. Linhas que não interessam (por exemplo "A", "B"), remove.<br>2. Cada secção já tem a deixa certa pelo nome. Sem deixa = silêncio. Usa <b>+ deixa</b> para juntar outra a seguir (ex.: Refrão e depois Guitarra esquerda) e <b>Adicionar deixa solta</b> para uma frase em qualquer compasso.</p>
+   <div class="row"><label class="note" for="lead">A deixa entra</label><select id="lead" style="width:auto"><option value="bar">1 compasso antes da secção</option><option value="2">2 tempos antes</option><option value="2bar">2 compassos antes</option></select></div>
+  <div class="scroll"><table id="tSect"></table></div>
+  <div class="row"><button class="btn small" id="addSect">Adicionar deixa solta</button><button class="btn small" id="stopPrev">Parar som</button></div>
+  </details>
+ </div>
+</section>
+
+<section data-step="4" hidden>
+ <h2>Gerar</h2>
+ <p class="lead">Escolhe os instrumentos e o que queres em cada pacote. Cada pacote é um ZIP pronto a enviar ao músico, que só tem de gravar o vídeo.</p>
+ <div class="grid">
+  <div class="card"><label>Instrumentos</label><div id="instList"></div></div>
+  <div class="card"><label>Ficheiros em cada pacote</label>
+   <label class="note"><input type="checkbox" id="oBack" checked> Backing track sem o instrumento</label>
+   <label class="note"><input type="checkbox" id="oPrac" checked> Ensaio: backing + click + deixas</label>
+   <label class="note"><input type="checkbox" id="oSplit"> Ensaio para in-ears: click e deixas à esquerda, banda à direita</label>
+   <label class="note"><input type="checkbox" id="oClick" checked> Click + deixas</label>
+   <label class="note"><input type="checkbox" id="oName" checked> Dizer o nome da música no início</label>
+   <label class="note"><input type="checkbox" id="oTabs" checked> Tabs do instrumento</label>
+  </div>
+  <div class="card"><label for="vClick">Volume do click</label><input type="range" id="vClick" min="0" max="1.5" step="0.05" value="0.8">
+   <label for="vCue" style="margin-top:10px">Volume das deixas</label><input type="range" id="vCue" min="0" max="2" step="0.05" value="1.2">
+   <label for="fmt" style="margin-top:10px">Formato</label><select id="fmt"><option value="mp3">MP3 192 kbps (leve)</option><option value="wav">WAV (qualidade máxima, pesado)</option></select></div>
+ </div>
+ <div class="row"><button class="btn main" id="gen">Gerar pacotes</button><span class="note" id="genInfo"></span></div>
+ <div class="bar" id="genBarW" hidden><i id="genBar"></i></div>
+ <div id="outs" class="outs"></div>
+</section>
+</main>
+
+<script type="importmap">{"imports":{"onnxruntime-web":"https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/esm/ort.min.js"}}</script>
+<script type="module">
+// in-browser English voice (Piper "ryan") for the song name; model is cached after the first use
+window.rkSpeak = async (text, onProgress) => { const tts = await import('./lib/vits-web.js'); globalThis.RK_LENGTH = 1.15; return tts.predict({text, voiceId: 'en_US-ryan-medium'}, onProgress); };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@coderline/alphatab@1.8.1/dist/alphaTab.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SR = 44100;
+const STEPS = [[0, 'Pistas'], [1, 'Tabs'], [3, 'Estrutura'], [4, 'Gerar']], ORDER = [0, 1, 3, 4];
+let backTo = 0;
+const S = {step: 0, stems: [], tabs: [], cues: [], clicks: [], total: null, clickBuf: null, len: 0,
+  playedBars: [], sections: [], tempo: 0, structTab: -1, analysed: false};
+let actx = null;
+const ctx = () => actx || (actx = new (window.AudioContext || window.webkitAudioContext)({sampleRate: SR}));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const fmtT = t => { if (!isFinite(t)) return '–'; const s = Math.max(0, t); return Math.floor(s / 60) + ':' + (s % 60).toFixed(1).padStart(4, '0'); };
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\.[a-z0-9]+$/, '').replace(/[_\-]+/g, ' ').trim();
+
+/* ---------- names ---------- */
+const INST = [['click', 'Click'], ['metronom', 'Click'], ['count', 'Click'], ['backing vocal', 'Coros'], ['backing voc', 'Coros'], ['choir', 'Coros'],
+  ['lead vocal', 'Voz'], ['vocal', 'Voz'], ['voice', 'Voz'], ['voz', 'Voz'], ['acoustic', 'Guitarra acústica'], ['rhythm', 'Guitarra ritmo'], ['lead guitar', 'Guitarra solo'],
+  ['left', 'Guitarra esquerda'], ['right', 'Guitarra direita'], ['electric guitar', 'Guitarra'], ['guitar', 'Guitarra'], ['guitarra', 'Guitarra'], ['bass', 'Baixo'], ['baixo', 'Baixo'],
+  ['drum', 'Bateria'], ['bateria', 'Bateria'], ['percussion', 'Percussão'], ['piano', 'Piano'], ['keyboard', 'Teclas'], ['organ', 'Órgão'], ['synth', 'Sintetizador'],
+  ['string', 'Cordas'], ['brass', 'Metais'], ['trumpet', 'Trompete'], ['sax', 'Saxofone'], ['trombone', 'Trombone'], ['flute', 'Flauta'], ['violin', 'Violino']];
+function guessName(file) {
+  const m = file.match(/\(([^)]*)\)/); const n = norm(m ? m[1] : file).replace(/custom backing track|backing track|custom/g, '').trim();
+  for (const [k, v] of INST) if (n.includes(k)) return v;
+  return n ? n.replace(/\b\w/g, c => c.toUpperCase()) : 'Pista';
+}
+const SYN = {verse: 'verse', verso: 'verse', chorus: 'chorus', refrao: 'chorus', refrain: 'chorus', 'post chorus': 'chorus', 'pre chorus': 'pre chorus', prechorus: 'pre chorus', 'pre refrao': 'pre chorus',
+  bridge: 'bridge', ponte: 'bridge', 'middle 8': 'bridge', 'middle eight': 'bridge', intro: 'intro', introducao: 'intro', outro: 'outro', final: 'outro', finale: 'outro', fim: 'outro', ending: 'outro', end: 'outro', coda: 'outro',
+  solo: 'solo', 'guitar solo': 'solo', 'solo guitar': 'solo', interlude: 'interlude', interludio: 'interlude', break: 'break', breakdown: 'break', instrumental: 'instrumental', riff: 'riff',
+  'last chorus': 'last chorus', 'final chorus': 'last chorus', 'ultimo refrao': 'last chorus'};
+const cueKey = s => { const n = norm(s).replace(/\s*\d+$/, '').replace(/\s+[a-z]$/, '').trim(); return SYN[n] || n; };
+function bestCue(name) { const k = cueKey(name); const c = S.cues.find(c => cueKey(c.name) === k); return c ? c.name : ''; }
+const INSTC = new Set(['guitar left', 'guitar right', 'guitars', 'bass', 'drums', 'keys', 'vocals', 'everybody']);
+function instCue(name) {
+  const n = norm(name), has = c => S.cues.some(q => norm(q.name) === norm(c)) ? S.cues.find(q => norm(q.name) === norm(c)).name : '';
+  if (has(name)) return has(name);
+  if (n.includes('guitar') && /esq|left/.test(n)) return has('Guitar Left');
+  if (n.includes('guitar') && /dir|right/.test(n)) return has('Guitar Right');
+  if (n.includes('guitar')) return has('Guitars');
+  if (/baixo|bass/.test(n)) return has('Bass');
+  if (/bateria|drum|percus/.test(n)) return has('Drums');
+  if (/tecla|piano|orgao|organ|sint|synth|key/.test(n)) return has('Keys');
+  if (/voz|vocal|coro|voice/.test(n)) return has('Vocals');
+  return '';
+}
+const COUNT = {'1': 0, um: 0, one: 0, '2': 1, dois: 1, two: 1, '3': 2, tres: 2, three: 2, '4': 3, quatro: 3, four: 3, '5': 4, cinco: 4, '6': 5, seis: 5};
+
+/* ---------- steps ---------- */
+function show(i) {
+  if (i === 2 && S.step !== 2) backTo = S.step;
+  S.step = i;
+  document.querySelectorAll('section[data-step]').forEach(s => s.hidden = +s.dataset.step !== i);
+  $('rail').innerHTML = STEPS.map(([k, n], j) => `<button data-go="${k}" class="${stepDone(k) ? 'done' : ''}" ${k === i ? 'aria-current="step"' : ''}>${j + 1}. ${n}</button>`).join('') +
+    `<button data-go="2" class="cfg" ${i === 2 ? 'aria-current="step"' : ''}>Definições</button>`;
+  const o = ORDER.indexOf(i), prev = ORDER[o - 1], next = ORDER[o + 1];
+  $('stepnav').innerHTML = i === 2 ? `<button class="btn" data-back>Voltar ao passo</button><span class="note">Definições</span><span></span>` :
+    `${prev !== undefined ? `<button class="btn" data-go="${prev}">Anterior</button>` : '<span></span>'}<span class="note">Passo ${o + 1} de 4 · ${STEPS[o][1]}</span>${next !== undefined ? `<button class="btn main" data-go="${next}">Seguinte: ${STEPS[o + 1][1].toLowerCase()}</button>` : '<span></span>'}`;
+  if (i === 4) renderInst();
+  if (i === 3 && !S.analysed && S.stems.some(x => x.role === 'inst') && !$('analyse').disabled) $('analyse').click();
+  $('anaRow').hidden = i === 3 && S.analysed;
+  window.scrollTo({top: 0});
+}
+function stepDone(k) { return k === 0 ? S.stems.length > 0 : k === 1 ? S.tabs.length > 0 : k === 3 ? S.analysed : false; }
+document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) show(+b.dataset.go); if (e.target.closest('[data-back]')) show(backTo); });
+
+function dropZone(zone, input, onFiles) {
+  zone.addEventListener('click', () => input.click());
+  zone.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } });
+  input.addEventListener('change', () => { onFiles([...input.files]); input.value = ''; });
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+  zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('over'); onFiles([...e.dataTransfer.files]); });
+}
+
+/* ---------- step 1: stems ---------- */
+dropZone($('dropStems'), $('fileStems'), files => {
+  for (const f of files) {
+    if (S.stems.some(s => s.file.name === f.name && s.file.size === f.size)) continue;
+    const name = guessName(f.name);
+    S.stems.push({file: f, name, role: name === 'Click' ? 'click' : 'inst'});
+  }
+  if (!$('song').value && files[0]) { const m = files[0].name.match(/^(.+?)[_ ]?\(/); if (m) $('song').value = m[1].replace(/_/g, ' ').trim(); }
+  S.analysed = false; renderStems(); show(0);
+});
+function renderStems() {
+  if (!S.stems.length) { $('tStems').innerHTML = ''; return; }
+  $('tStems').innerHTML = '<tr><th>Ficheiro</th><th>Instrumento</th><th>Papel</th><th></th></tr>' + S.stems.map((s, i) => `<tr>
+   <td>${esc(s.file.name)}</td><td><input type="text" data-sn="${i}" value="${esc(s.name)}" aria-label="Nome do instrumento"></td>
+   <td><select data-sr="${i}" aria-label="Papel"><option value="inst"${s.role === 'inst' ? ' selected' : ''}>Instrumento</option><option value="click"${s.role === 'click' ? ' selected' : ''}>Click</option><option value="skip"${s.role === 'skip' ? ' selected' : ''}>Ignorar</option></select></td>
+   <td><button class="btn small" data-sx="${i}">Remover</button></td></tr>`).join('');
+}
+$('tStems').addEventListener('input', e => { const t = e.target; if (t.dataset.sn) S.stems[+t.dataset.sn].name = t.value; });
+$('tStems').addEventListener('change', e => { const t = e.target; if (t.dataset.sr) { S.stems[+t.dataset.sr].role = t.value; S.analysed = false; } });
+$('tStems').addEventListener('click', e => { const t = e.target; if (t.dataset.sx) { S.stems.splice(+t.dataset.sx, 1); S.analysed = false; renderStems(); show(0); } });
+
+/* ---------- step 2: tabs ---------- */
+const isGP = n => /\.(gp|gp3|gp4|gp5|gpx|xml|musicxml|cap)$/i.test(n);
+dropZone($('dropTabs'), $('fileTabs'), files => {
+  for (const f of files) {
+    const n = norm(f.name); let inst = '';
+    for (const s of S.stems.filter(s => s.role === 'inst')) if (n.includes(norm(s.name))) inst = s.name;
+    S.tabs.push({file: f, inst: inst || '*'});
+  }
+  if (S.structTab < 0) S.structTab = S.tabs.findIndex(t => isGP(t.file.name));
+  S.analysed = false; renderTabs(); show(1);
+});
+function instNames() { return [...new Set(S.stems.filter(s => s.role === 'inst').map(s => s.name))]; }
+function renderTabs() {
+  if (!S.tabs.length) { $('tTabs').innerHTML = ''; return; }
+  const names = instNames();
+  $('tTabs').innerHTML = '<tr><th>Ficheiro</th><th>Vai para</th><th>Estrutura</th><th></th></tr>' + S.tabs.map((t, i) => `<tr>
+   <td>${esc(t.file.name)}</td>
+   <td><select data-ti="${i}" aria-label="Instrumento"><option value="*">Todos os instrumentos</option>${names.map(n => `<option${n === t.inst ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></td>
+   <td>${isGP(t.file.name) ? `<label class="note"><input type="radio" name="st" data-ts="${i}"${S.structTab === i ? ' checked' : ''}> usar secções</label>` : '<span class="note">–</span>'}</td>
+   <td><button class="btn small" data-tx="${i}">Remover</button></td></tr>`).join('');
+}
+$('tTabs').addEventListener('change', e => { const t = e.target; if (t.dataset.ti) S.tabs[+t.dataset.ti].inst = t.value; if (t.dataset.ts) { S.structTab = +t.dataset.ts; S.analysed = false; } });
+$('tTabs').addEventListener('click', e => { const t = e.target; if (t.dataset.tx) { const i = +t.dataset.tx; S.tabs.splice(i, 1); if (S.structTab === i) S.structTab = S.tabs.findIndex(t => isGP(t.file.name)); else if (S.structTab > i) S.structTab--; S.analysed = false; renderTabs(); show(1); } });
+
+/* ---------- step 3: cues (kept in IndexedDB) ---------- */
+let db = null;
+function openDB() { return new Promise(res => { try { const r = indexedDB.open('rockestra-deixas', 1); r.onupgradeneeded = () => r.result.createObjectStore('cues', {keyPath: 'name'}); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch (e) { res(null); } }); }
+function dbAll() { return new Promise(res => { if (!db) return res([]); try { const q = db.transaction('cues').objectStore('cues').getAll(); q.onsuccess = () => res(q.result || []); q.onerror = () => res([]); } catch (e) { res([]); } }); }
+function dbPut(c) { try { db && db.transaction('cues', 'readwrite').objectStore('cues').put({name: c.name, blob: c.blob}); } catch (e) {} }
+function dbDel(n) { try { db && db.transaction('cues', 'readwrite').objectStore('cues').delete(n); } catch (e) {} }
+// library = the site's cues, overridden by the viewer's own cues with the same name
+S.site = []; S.mine = [];
+let useSite = true; try { useSite = localStorage.getItem('rk-use-site') !== '0'; } catch (e) {}
+$('useSite').checked = useSite;
+function rebuildCues() {
+  const by = new Map(); if (useSite) for (const c of S.site) by.set(c.name, c); for (const c of S.mine) by.set(c.name, c);
+  S.cues = [...by.values()].sort((a, b) => a.name.localeCompare(b.name, 'pt', {numeric: true}));
+  $('libInfo').textContent = `${S.site.length} deixas do site · ${S.mine.length} tuas · ${S.cues.length} em uso`;
+  autoCues(); renderCues(); renderSect();
+}
+$('useSite').addEventListener('change', () => { useSite = $('useSite').checked; try { localStorage.setItem('rk-use-site', useSite ? '1' : '0'); } catch (e) {} rebuildCues(); });
+dropZone($('dropCues'), $('fileCues'), files => {
+  for (const f of files) {
+    const name = f.name.replace(/\.[^.]+$/, '').normalize('NFC');
+    S.mine = S.mine.filter(c => c.name !== name);
+    const c = {name, blob: f, buf: null, src: 'tua'}; S.mine.push(c); dbPut(c);
+  }
+  rebuildCues(); show(2);
+});
+function renderCues() {
+  if (!S.cues.length) { $('tCues').innerHTML = '<tr><td class="note">Não há deixas em uso. Sem deixas, a clicktrack sai só com o click.</td></tr>'; return; }
+  $('tCues').innerHTML = '<tr><th>Deixa</th><th>Origem</th><th>Tipo</th><th></th></tr>' + S.cues.map((c, i) => `<tr><td>${esc(c.name)}</td><td class="note">${c.src === 'tua' ? 'tua' : 'site'}</td>
+   <td class="note">${norm(c.name) in COUNT ? 'contagem, tempo ' + (COUNT[norm(c.name)] + 1) : 'secção: ' + esc(cueKey(c.name))}</td>
+   <td><div class="row"><button class="btn small" data-cp="${i}">Ouvir</button>${c.src === 'tua' ? `<button class="btn small" data-cx="${i}">Apagar a minha</button>` : ''}</div></td></tr>`).join('');
+}
+async function cueBuf(c) {
+  if (c.buf) return c.buf;
+  if (!c.blob) c.blob = await (await fetch(c.url)).blob();
+  const b = await ctx().decodeAudioData(await c.blob.arrayBuffer()), ch = [...Array(b.numberOfChannels)].map((_, i) => b.getChannelData(i));
+  let mx = 0; for (const d of ch) for (let i = 0; i < d.length; i++) mx = Math.max(mx, Math.abs(d[i]));
+  let st = 0; const thr = mx * 0.06; while (st < b.length && !ch.some(d => Math.abs(d[st]) > thr)) st++;
+  st = Math.max(0, st - Math.round(0.01 * SR)); // keep 10 ms before the voice
+  const out = ctx().createBuffer(ch.length, Math.max(1, b.length - st), b.sampleRate); ch.forEach((d, i) => out.getChannelData(i).set(d.subarray(st)));
+  return (c.buf = out);
+}
+$('tCues').addEventListener('click', async e => {
+  const t = e.target;
+  if (t.dataset.cp) { const b = await cueBuf(S.cues[+t.dataset.cp]); playBuf(b); }
+  if (t.dataset.cx) { const c = S.cues[+t.dataset.cx]; S.mine = S.mine.filter(m => m !== c); dbDel(c.name); rebuildCues(); }
+});
+
+/* ---------- audio helpers ---------- */
+async function decodeFile(f) {
+  const b = await ctx().decodeAudioData(await f.arrayBuffer());
+  const L = b.getChannelData(0), R = b.numberOfChannels > 1 ? b.getChannelData(1) : L;
+  return [L, R];
+}
+let playing = null;
+function stopPlay() { try { playing && playing.stop(); } catch (e) {} playing = null; if (typeof pStop === 'function' && S.playing) pStop(); }
+function playBuf(b) { stopPlay(); const c = ctx(); c.resume(); const s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(); playing = s; }
+function musicOnset(L, R) {
+  const hop = 441, n = Math.floor(L.length / hop), e = new Float32Array(n);
+  for (let i = 0; i < n; i++) { let a = 0; for (let j = i * hop, k = j + hop; j < k; j++) a += L[j] * L[j] + R[j] * R[j]; e[i] = Math.sqrt(a / hop); }
+  const srt = Float32Array.from(e).sort(), ref = srt[Math.floor(n * 0.9)] || 0, thr = ref * 0.12;
+  for (let i = 0; i < n; i++) if (e[i] > thr) return i * hop / SR;
+  return 0;
+}
+// 50 ms energy per instrument, summed over stems with the same name
+function addEnv(name, [L, R]) {
+  const hop = 2205, n = Math.ceil(L.length / hop), e = S.envs[name] || new Float32Array(n);
+  for (let i = 0; i < n; i++) { let a = 0; for (let j = i * hop, k = Math.min(L.length, j + hop); j < k; j++) a += L[j] * L[j] + R[j] * R[j]; e[i] = (e[i] || 0) + a / hop; }
+  S.envs[name] = e;
+}
+// a cue when an instrument starts after at least 2 silent bars
+function detectEntries() {
+  S.sections = S.sections.filter(s => !s.auto);
+  const nb = S.playedBars.length || Math.floor((S.len / SR - beatTime(0)) / (beatTime(barBeats(0)) - beatTime(0) || 2));
+  const byBar = {};
+  for (const [name, e] of Object.entries(S.envs || {})) {
+    const cue = instCue(name); if (!cue) continue;
+    const lv = []; for (let b = 1; b <= nb; b++) { const a = Math.floor(beatTime(beatOfBar(b)) * 20), z = Math.floor(beatTime(beatOfBar(b + 1)) * 20); let m = 0, c = 0; for (let i = Math.max(0, a); i < Math.min(e.length, z); i++) { m += e[i]; c++; } lv.push(c ? m / c : 0); }
+    const ref = Float32Array.from(lv).sort().at(Math.floor(lv.length * 0.9)) || 0; if (!ref) continue;
+    const on = lv.map(v => v > ref * 0.08);
+    for (let b = 2; b < on.length; b++) if (on[b] && !on[b - 1] && (b < 2 || !on[b - 2]) && on.slice(b, b + 2).every(Boolean)) (byBar[b + 1] = byBar[b + 1] || []).push(cue);
+  }
+  const all = S.cues.find(q => norm(q.name) === 'everybody');
+  for (const [bar, list] of Object.entries(byBar)) {
+    const cues = list.length >= 3 && all ? [all.name] : [...new Set(list)];
+    const sec = S.sections.find(s => s.bar === +bar);
+    if (sec) { for (const c of cues) if (!sec.cues.includes(c)) sec.cues.push(c); }
+    else S.sections.push({name: 'Entra: ' + cues.join(', '), bar: +bar, cues, auto: true});
+  }
+  S.sections.sort((a, b) => a.bar - b.bar);
+}
+function onsetEnv(L, R) { // 128-sample onset strength (energy rise)
+  const hop = 128, n = Math.floor(L.length / hop), e = new Float32Array(n), o = new Float32Array(n);
+  for (let i = 0; i < n; i++) { let a = 0; for (let j = i * hop, k = j + hop; j < k; j++) a += L[j] * L[j] + R[j] * R[j]; e[i] = Math.sqrt(a / hop); }
+  for (let i = 1; i < n; i++) o[i] = Math.max(0, e[i] - e[i - 1]);
+  return o;
+}
+// find the shift that puts the clicks on the drum hits (mp3 decoders can add 25-50 ms at the start of a file)
+function clickLag(o, clicks, from, to) {
+  const hop = 128, W = 47; let best = 0, bv = -1, zero = 0;
+  for (let lag = -W; lag <= W; lag++) {
+    let v = 0; for (const c of clicks) { if (c.t < from || c.t > to) continue; const i = Math.round(c.t * SR / hop) + lag; if (i > 0 && i < o.length) v += o[i] + 0.5 * (o[i - 1] + o[i + 1]); }
+    if (lag === 0) zero = v; if (v > bv) { bv = v; best = lag; }
+  }
+  return {lag: best * hop / SR, gain: zero > 0 ? bv / zero : 9};
+}
+function detectClicks(L, R) {
+  const hop = 128, n = Math.floor(L.length / hop), env = new Float32Array(n); let mx = 0;
+  for (let i = 0; i < n; i++) { let m = 0; for (let j = i * hop, e = j + hop; j < e; j++) { const v = Math.abs(L[j]) + Math.abs(R[j]); if (v > m) m = v; } env[i] = m; if (m > mx) mx = m; }
+  const thr = mx * 0.22, out = []; let last = -1e9;
+  for (let i = 1; i < n; i++) if (env[i] > thr && env[i - 1] <= thr && (i - last) * hop / SR > 0.1) {
+    let j = (i - 1) * hop; const e = (i + 1) * hop; while (j < e && Math.abs(L[j]) + Math.abs(R[j]) < thr) j++;
+    let pk = 0; for (let k = i; k < Math.min(n, i + 6); k++) pk = Math.max(pk, env[k]);
+    out.push({t: j / SR, peak: pk}); last = i;
+  }
+  return out;
+}
+
+/* ---------- structure ---------- */
+async function readStructure() {
+  S.playedBars = []; S.tempo = 0;
+  const t = S.tabs[S.structTab];
+  if (!t || !window.alphaTab) return 'sem tab';
+  const st = new alphaTab.Settings();
+  const score = alphaTab.importer.ScoreLoader.loadScoreFromBytes(new Uint8Array(await t.file.arrayBuffer()), st);
+  const midi = new alphaTab.midi.MidiFile(), h = new alphaTab.midi.AlphaSynthMidiFileHandler(midi);
+  const g = new alphaTab.midi.MidiFileGenerator(score, st, h); g.generate();
+  let tempo = score.tempo || 120;
+  for (const m of g.tickLookup.masterBars) {
+    const mb = m.masterBar; if (m.tempoChanges && m.tempoChanges.length) tempo = m.tempoChanges[0].tempo;
+    const quarters = (m.end - m.start) / 960;
+    let beats = mb.timeSignatureNumerator;
+    if (mb.timeSignatureDenominator === 8 && beats % 3 === 0 && beats > 3) beats = beats / 3;
+    S.playedBars.push({beats, quarters, tempo, section: mb.section ? (mb.section.text || mb.section.marker || '') : '', index: mb.index});
+  }
+  S.tempo = score.tempo; S.title = score.title || '';
+  S.sections = [];
+  S.playedBars.forEach((b, i) => { if (b.section) S.sections.push({name: b.section, bar: i + 1, cues: []}); });
+  return `${score.title || t.file.name}: ${S.playedBars.length} compassos tocados, ${S.sections.length} secções`;
+}
+function barBeats(i) { return S.playedBars.length ? (S.playedBars[i] ? S.playedBars[i].beats : S.playedBars.at(-1).beats) : (+$('bpb').value || 4); }
+function beatOfBar(bar) { let b = 0; for (let i = 0; i < bar - 1; i++) b += barBeats(i); return b; }
+function totalBeats() { return S.playedBars.length ? beatOfBar(S.playedBars.length + 1) : 0; }
+function beatTime(b) {
+  const first = (+$('firstClick').value || 1) - 1, cl = S.clicks;
+  if (cl.length > 1) {
+    const i = first + b;
+    if (i >= 0 && i < cl.length) return cl[i].t;
+    const k = Math.min(8, cl.length - 1);
+    if (i < 0) { const d = (cl[k].t - cl[0].t) / k; return cl[0].t + i * d; }
+    const d = (cl.at(-1).t - cl.at(-1 - k).t) / k; return cl.at(-1).t + (i - cl.length + 1) * d;
+  }
+  // no click track: tempo from the tab, else the BPM field
+  const off = +$('offset').value || 0;
+  if (S.playedBars.length) {
+    let t = off, bb = 0;
+    if (b < 0) return off + b * 60 / (S.playedBars[0].tempo || 120);
+    for (const p of S.playedBars) { const spb = p.quarters * 60 / p.tempo / p.beats; if (b < bb + p.beats) return t + (b - bb) * spb; t += p.beats * spb; bb += p.beats; }
+    const p = S.playedBars.at(-1); return t + (b - bb) * p.quarters * 60 / p.tempo / p.beats;
+  }
+  return off + b * 60 / (+$('bpm').value || 120);
+}
+function leadBeats(bar) { const v = $('lead').value; const prev = barBeats(Math.max(0, bar - 2)); return v === 'bar' ? prev : v === '2bar' ? prev + barBeats(Math.max(0, bar - 3)) : 2; }
+const countCues = () => S.cues.filter(c => { const k = COUNT[norm(c.name)]; return k !== undefined && k < barBeats(0); });
+// a cue for bar 1 goes before the spoken count-in when there is one
+function cueTime(s) { const b = beatOfBar(s.bar) - leadBeats(s.bar) - (s.bar === 1 && countCues().length ? barBeats(0) : 0); return beatTime(b); }
+// several cues in one row play one after the other
+async function cuePlan() {
+  const plan = [];
+  for (const s of S.sections) { let t = cueTime(s); for (const n of s.cues) { const c = S.cues.find(c => c.name === n); if (!c) continue; const b = await cueBuf(c); plan.push({cue: c, t}); t += b.duration + 0.12; } }
+  const pre = barBeats(0);
+  for (const c of countCues()) plan.push({cue: c, t: beatTime(COUNT[norm(c.name)] - pre)});
+  return plan.filter(p => p.t >= -0.05);
+}
+function autoCues() { for (const s of S.sections) { s.cues = s.cues.filter(n => S.cues.some(c => c.name === n)); if (!s.cues.length) { const b = bestCue(s.name); if (b) s.cues = [b]; } } }
+
+$('analyse').addEventListener('click', async () => {
+  const btn = $('analyse'); btn.disabled = true; stopPlay(); $('anaBarW').hidden = false;
+  const insts = S.stems.filter(s => s.role === 'inst'), clk = S.stems.find(s => s.role === 'click');
+  try {
+    if (!insts.length) throw new Error('Carrega pelo menos uma pista de instrumento no passo 1.');
+    let info = [];
+    if (S.structTab >= 0) { try { info.push(await readStructure()); } catch (e) { info.push('não consegui ler a tab (' + e.message + ')'); S.playedBars = []; } }
+    else { S.playedBars = []; if (!S.sections.length) S.sections = [{name: 'Intro', bar: 1, cues: []}]; }
+    const jobs = insts.length + (clk ? 1 : 0); let done = 0;
+    const tick = () => { $('anaBar').style.width = (++done / jobs * 100) + '%'; };
+    S.clicks = []; S.clickBuf = null;
+    if (clk) { $('anaInfo').textContent = 'A ler o click…'; S.clickBuf = await decodeFile(clk.file); S.clicks = detectClicks(...S.clickBuf); tick(); }
+    let len = S.clickBuf ? S.clickBuf[0].length : 0; const parts = [];
+    S.envs = {};
+    for (const s of insts) { $('anaInfo').textContent = 'A ler ' + s.name + '…'; const d = await decodeFile(s.file); parts.push(d); len = Math.max(len, d[0].length); addEnv(s.name, d); tick(); await sleep(0); }
+    const tL = new Float32Array(len), tR = new Float32Array(len);
+    for (const [L, R] of parts) for (let i = 0; i < L.length; i++) { tL[i] += L[i]; tR[i] += R[i]; }
+    S.total = [tL, tR]; S.len = len;
+    // line the click up with the drums (or the whole band) automatically
+    S.clickShift = 0; S.clickDrift = 0;
+    if (S.clicks.length > 8) {
+      const di = insts.findIndex(x => /drum|bateria|kit|percus/i.test(x.name + ' ' + x.file.name));
+      const o = di >= 0 ? onsetEnv(...parts[di]) : onsetEnv(tL, tR), end = S.clicks.at(-1).t, beg = S.clicks[0].t;
+      const all = clickLag(o, S.clicks, beg, end), a = clickLag(o, S.clicks, beg, (beg + end) / 2), b = clickLag(o, S.clicks, (beg + end) / 2, end);
+      S.clickDrift = b.lag - a.lag;
+      if (Math.abs(all.lag) >= 0.006 && all.gain > 1.1) {
+        const k = Math.round(all.lag * SR), [cl, cr] = S.clickBuf, nl = new Float32Array(cl.length), nr = new Float32Array(cl.length);
+        for (let i = 0; i < cl.length; i++) { const j = i - k; if (j >= 0 && j < cl.length) { nl[i] = cl[j]; nr[i] = cr[j]; } }
+        S.clickBuf = [nl, nr]; S.clicks.forEach(c => c.t += k / SR); S.clickShift = k / SR;
+      }
+    }
+    // bar 1 = the click nearest to where the instruments start playing (all stems share one start)
+    const t0 = musicOnset(tL, tR), need = totalBeats();
+    let first = 1;
+    if (S.clicks.length) {
+      const extra = need ? S.clicks.length - need : S.clicks.length - 1;
+      let best = 0, bd = 1e9;
+      S.clicks.forEach((c, i) => { if (extra >= 0 && i > Math.max(extra, 0) + 1 && need) return; const d = Math.abs(c.t - t0); if (d < bd) { bd = d; best = i; } });
+      first = best + 1;
+    } else { $('offset').value = t0.toFixed(2); }
+    S.onset = t0;
+    $('firstClick').value = first; S.autoFirst = first;
+    $('noClickCard').hidden = !!S.clicks.length; $('manualCard').hidden = !!S.playedBars.length;
+    autoCues(); detectEntries(); S.prev = null;
+    if (S.playedBars.length && !$('song').value && S.title) $('song').value = S.title;
+    S.analysed = true; $('structUI').hidden = false; $('anaRow').hidden = true;
+    info.push(clk ? `${S.clicks.length} cliques detetados` : 'sem pista de click: usa o andamento');
+    $('anaInfo').textContent = info.join(' · ');
+    renderSect(); show(3);
+  } catch (e) { $('anaInfo').textContent = e.message; }
+  btn.disabled = false; $('anaBarW').hidden = true;
+});
+function renderSect() {
+  if (!S.analysed) return;
+  S.prev = null;
+  const withCue = S.sections.filter(x => !x.auto && x.cues.length).length, secs = S.sections.filter(x => !x.auto), ent = S.sections.reduce((n, x) => n + x.cues.filter(c => INSTC.has(norm(c))).length, 0), none = secs.filter(x => !x.cues.length).map(x => x.name);
+  $('summary').textContent = `Pronto. ${secs.length} secções, ${withCue} com deixa · ${ent} avisos de entrada de instrumentos · compasso 1 aos ${fmtT(beatTime(0))}.` + (S.clickShift ? ` Click acertado à bateria (${Math.round(Math.abs(S.clickShift) * 1000)} ms).` : '') + (Math.abs(S.clickDrift) > 0.03 ? ' Atenção: o click afasta-se da música (vê "Início da música").' : '') + (none.length ? ` Sem deixa: ${none.join(', ')}.` : '');
+  const opts = `<option value="">+ deixa</option>${S.cues.filter(q => !(norm(q.name) in COUNT)).map(q => `<option>${esc(q.name)}</option>`).join('')}`;
+  $('tSect').innerHTML = '<tr><th>Secção</th><th>Compasso</th><th>Começa</th><th>Deixas (tocam por ordem)</th><th>Entra</th><th></th></tr>' + S.sections.map((s, i) => `<tr>
+   <td><input type="text" data-xn="${i}" value="${esc(s.name)}" aria-label="Secção"></td>
+   <td><input type="number" min="1" data-xb="${i}" value="${s.bar}" aria-label="Compasso"></td>
+   <td class="num">${fmtT(beatTime(beatOfBar(s.bar)))}</td>
+   <td><div class="chips">${s.cues.map((n, k) => `<span class="chip">${esc(n)}<button data-xr="${i}:${k}" aria-label="Tirar ${esc(n)}">×</button></span>`).join('')}<select data-xc="${i}" aria-label="Adicionar deixa">${opts}</select></div></td>
+   <td class="num">${!s.cues.length ? '–' : cueTime(s) < -0.05 ? 'sem espaço' : fmtT(cueTime(s))}</td>
+   <td><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn small" data-xp="${i}">Ouvir</button><button class="btn small" data-xx="${i}">Remover</button></div></td></tr>`).join('');
+  const f = +$('firstClick').value || 1;
+  const manual = S.autoFirst !== undefined && +$('firstClick').value !== S.autoFirst;
+  $('autoTag').textContent = manual ? 'ajustado à mão' : 'acertado automaticamente';
+  $('autoInfo').textContent = `Os instrumentos começam aos ${fmtT(S.onset || 0)}. O compasso 1 fica aos ${fmtT(beatTime(0))}` + (S.clicks.length ? `, depois de ${(+$('firstClick').value || 1) - 1} cliques de contagem.` : '.') + (S.clickShift ? ` O click vinha ${Math.round(Math.abs(S.clickShift) * 1000)} ms ${S.clickShift > 0 ? 'adiantado' : 'atrasado'} em relação à bateria e já foi acertado.` : S.clicks.length ? ' O click bate certo com a bateria.' : '') + (Math.abs(S.clickDrift) > 0.03 ? ` Atenção: o click e a música afastam-se ${Math.round(Math.abs(S.clickDrift) * 1000)} ms ao longo da música. Confirma que o click e as pistas são da mesma versão (mesmo andamento no karaoke-version).` : '') + ' Normalmente não precisas de mexer aqui.';
+  $('firstInfo').textContent = S.clicks.length ? `Compasso 1 aos ${fmtT(beatTime(0))}, depois de ${f - 1} cliques de contagem` : `Compasso 1 aos ${fmtT(beatTime(0))}`;
+  drawWave();
+}
+$('tSect').addEventListener('input', e => { const t = e.target; if (t.dataset.xn) S.sections[+t.dataset.xn].name = t.value; });
+$('tSect').addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.xb) { S.sections[+t.dataset.xb].bar = Math.max(1, +t.value || 1); S.sections.sort((a, b) => a.bar - b.bar); renderSect(); }
+  if (t.dataset.xc && t.value) { S.sections[+t.dataset.xc].cues.push(t.value); renderSect(); }
+  if (t.dataset.xn) { const s = S.sections[+t.dataset.xn]; if (!s.cues.length) { const b = bestCue(s.name); if (b) { s.cues = [b]; renderSect(); } } }
+});
+$('tSect').addEventListener('click', e => {
+  const t = e.target;
+  if (t.dataset.xx) { S.sections.splice(+t.dataset.xx, 1); renderSect(); }
+  if (t.dataset.xr) { const [i, k] = t.dataset.xr.split(':').map(Number); S.sections[i].cues.splice(k, 1); renderSect(); }
+  if (t.dataset.xp) preview(beatTime(beatOfBar(S.sections[+t.dataset.xp].bar)));
+});
+$('addSect').addEventListener('click', () => { const last = S.sections.at(-1); S.sections.push({name: 'Deixa solta', bar: last ? last.bar + 4 : 1, cues: []}); S.sections.sort((a, b) => a.bar - b.bar); renderSect(); });
+$('stopPrev').addEventListener('click', stopPlay);
+const nudge = d => { $('firstClick').value = Math.max(1, (+$('firstClick').value || 1) + d); renderSect(); };
+$('fcPrev').addEventListener('click', () => { nudge(-1); preview(beatTime(0), true); });
+$('fcNext').addEventListener('click', () => { nudge(1); preview(beatTime(0), true); });
+$('fcPlay').addEventListener('click', () => preview(beatTime(0), true));
+['firstClick', 'lead', 'bpb', 'bpm', 'offset'].forEach(id => $(id).addEventListener('input', renderSect));
+
+async function renderClickCues(vClick, vCue, from, to) {
+  const n = to - from, L = new Float32Array(n), R = new Float32Array(n);
+  if (S.clickBuf) { const [cl, cr] = S.clickBuf; for (let i = 0; i < n; i++) { const j = from + i; if (j < cl.length) { L[i] = cl[j] * vClick; R[i] = cr[j] * vClick; } } }
+  else { // synthetic click when no click stem exists
+    for (let b = -barBeats(0); ; b++) { const t = beatTime(b), s = Math.round(t * SR) - from; if (s >= n) break; if (s + 2000 < 0) continue;
+      const acc = (b % barBeats(0) + barBeats(0)) % barBeats(0) === 0, f = acc ? 1600 : 1000;
+      for (let k = 0; k < 1800; k++) { const i = s + k; if (i < 0 || i >= n) continue; const v = Math.sin(2 * Math.PI * f * k / SR) * Math.exp(-k / 300) * 0.6 * vClick; L[i] += v; R[i] += v; } }
+  }
+  for (const p of await cuePlan()) {
+    const b = await cueBuf(p.cue), cL = b.getChannelData(0), cR = b.numberOfChannels > 1 ? b.getChannelData(1) : cL, s = Math.round(p.t * SR) - from;
+    for (let k = 0; k < cL.length; k++) { const i = s + k; if (i < 0) continue; if (i >= n) break; L[i] += cL[k] * vCue; R[i] += cR[k] * vCue; }
+  }
+  return [L, R];
+}
+async function preview(t, mark) {
+  if (!S.total) return;
+  const from = Math.max(0, Math.round((t - (mark ? 3 : 6)) * SR)), to = Math.min(S.len, Math.round((t + 8) * SR));
+  const [cL, cR] = await renderClickCues(+$('vClick').value, +$('vCue').value, from, to);
+  const b = ctx().createBuffer(2, to - from, SR), L = b.getChannelData(0), R = b.getChannelData(1);
+  for (let i = 0; i < to - from; i++) { L[i] = S.total[0][from + i] * 0.7 + cL[i]; R[i] = S.total[1][from + i] * 0.7 + cR[i]; }
+  if (mark) { const s0 = Math.round(t * SR) - from; for (let k = 0; k < 4000; k++) { const i = s0 + k; if (i < 0 || i >= to - from) continue; const v = Math.sin(2 * Math.PI * 2400 * k / SR) * Math.exp(-k / 1500) * 0.5; L[i] += v; R[i] += v; } }
+  playBuf(b);
+}
+function drawWave() {
+  const c = $('wave'), w = c.clientWidth, h = c.clientHeight; if (!w) return;
+  const dpr = devicePixelRatio || 1; c.width = w * dpr; c.height = h * dpr; const g = c.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, w, h);
+  const dur = S.len / SR || 1, X = t => t / dur * w, cs = getComputedStyle(document.body);
+  g.fillStyle = cs.color; g.globalAlpha = .35;
+  for (const k of S.clicks) g.fillRect(X(k.t), h * .55, 1, h * .35);
+  g.globalAlpha = 1; g.font = '12px Inter,sans-serif';
+  S.sections.forEach((s, i) => { const x = X(beatTime(beatOfBar(s.bar))); g.fillStyle = '#d0434c'; g.fillRect(x, 4, 2, h - 8); g.fillStyle = cs.color; g.fillText(s.name, x + 4, 16 + (i % 2) * 16); });
+  const x0 = X(beatTime(0)); g.fillStyle = '#ece4d0'; g.fillRect(x0 - 1, 0, 3, h);
+  const xp = X(S.pos || 0); g.fillStyle = 'rgba(236,228,208,.12)'; g.fillRect(0, 0, xp, h); g.fillStyle = '#fff6e6'; g.fillRect(xp - 1, 0, 2, h);
+  const cur = S.sections.filter(s => beatTime(beatOfBar(s.bar)) <= (S.pos || 0)).at(-1);
+  $('ptime').textContent = `${fmtT(S.pos || 0).replace(/\.\d$/, '')} / ${fmtT(dur).replace(/\.\d$/, '')}` + (cur ? ` · ${cur.name}` : '') + (S.playing ? '' : ' · clica no esquema para saltar');
+}
+new ResizeObserver(() => drawWave()).observe($('wave'));
+
+/* ---------- fixed player: whole song + click + cues ---------- */
+S.pos = 0; S.playing = false; let pSrc = null, pStart = 0, raf = 0;
+async function buildPreview() {
+  if (S.prev) return S.prev;
+  const [cL, cR] = await renderClickCues(+$('vClick').value, +$('vCue').value, 0, S.len);
+  const b = ctx().createBuffer(2, S.len, SR), L = b.getChannelData(0), R = b.getChannelData(1);
+  for (let i = 0; i < S.len; i++) { L[i] = S.total[0][i] * 0.7 + cL[i]; R[i] = S.total[1][i] * 0.7 + cR[i]; }
+  return (S.prev = b);
+}
+function pStop() { try { pSrc && pSrc.stop(); } catch (e) {} pSrc = null; S.playing = false; cancelAnimationFrame(raf); $('pp').textContent = '▶'; $('pp').setAttribute('aria-label', 'Tocar a música toda'); drawWave(); }
+async function pPlay(at) {
+  stopPlay(); pStop(); $('pp').textContent = '…';
+  const buf = await buildPreview(), c = ctx(); await c.resume();
+  pSrc = c.createBufferSource(); pSrc.buffer = buf; pSrc.connect(c.destination); pSrc.start(0, at); pStart = c.currentTime - at; S.playing = true;
+  pSrc.onended = () => { if (S.playing && S.pos >= S.len / SR - 0.5) { pStop(); S.pos = 0; } };
+  $('pp').textContent = '❚❚'; $('pp').setAttribute('aria-label', 'Parar');
+  const loop = () => { S.pos = Math.min(S.len / SR, c.currentTime - pStart); drawWave(); if (S.playing) raf = requestAnimationFrame(loop); };
+  loop();
+}
+document.addEventListener('click', e => { if (e.target.id === 'pp') { if (S.playing) pStop(); else pPlay(S.pos || 0); } });
+$('wave').addEventListener('click', e => { const r = $('wave').getBoundingClientRect(); S.pos = Math.max(0, (e.clientX - r.left) / r.width * S.len / SR); if (S.playing) pPlay(S.pos); else drawWave(); });
+
+/* ---------- step 5: generate ---------- */
+function renderInst() {
+  const names = instNames();
+  $('instList').innerHTML = names.length ? names.map((n, i) => `<label class="note"><input type="checkbox" data-in="${i}" checked> ${esc(n)}</label>`).join('') : '<span class="note">Sem instrumentos: volta ao passo 1.</span>';
+}
+function peakGain(chs) { let p = 0; for (const c of chs) for (let i = 0; i < c.length; i++) { const v = Math.abs(c[i]); if (v > p) p = v; } return p > 0.97 ? 0.97 / p : 1; }
+async function encode(L, R, fmt) {
+  const g = peakGain([L, R]), n = L.length;
+  if (fmt === 'wav') {
+    const buf = new ArrayBuffer(44 + n * 4), v = new DataView(buf); const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 4, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true);
+    v.setUint32(24, SR, true); v.setUint32(28, SR * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 4, true);
+    const o = new Int16Array(buf, 44); for (let i = 0; i < n; i++) { o[2 * i] = Math.max(-1, Math.min(1, L[i] * g)) * 32767; o[2 * i + 1] = Math.max(-1, Math.min(1, R[i] * g)) * 32767; }
+    return new Uint8Array(buf);
+  }
+  const enc = new lamejs.Mp3Encoder(2, SR, 192), blk = 1152 * 20, out = []; let size = 0;
+  const l16 = new Int16Array(blk), r16 = new Int16Array(blk);
+  for (let s = 0; s < n; s += blk) {
+    const m = Math.min(blk, n - s);
+    for (let i = 0; i < m; i++) { l16[i] = Math.max(-1, Math.min(1, L[s + i] * g)) * 32767; r16[i] = Math.max(-1, Math.min(1, R[s + i] * g)) * 32767; }
+    const d = enc.encodeBuffer(l16.subarray(0, m), r16.subarray(0, m)); if (d.length) { out.push(new Uint8Array(d)); size += d.length; }
+    if ((s / blk) % 40 === 0) await sleep(0);
+  }
+  const d = enc.flush(); if (d.length) { out.push(new Uint8Array(d)); size += d.length; }
+  const all = new Uint8Array(size); let o = 0; for (const p of out) { all.set(p, o); o += p.length; } return all;
+}
+const safe = s => s.replace(/[\\/:*?"<>|]+/g, '-').trim() || 'musica';
+let dlP = null;
+async function saveFile(name, bytes) {
+  if (!dlP) dlP = (window.claude && claude.use) ? claude.use('downloads').catch(() => null) : Promise.resolve(null);
+  const dl = await dlP;
+  if (dl) { try { await dl.save({filename: name, data: new Blob([bytes])}); return; } catch (e) { if (e && e.code === 'declined') return; if (e && !/unavailable|not_granted|capability/.test(e.code || '')) { alertMsg('Não foi possível guardar: ' + (e.message || e.code)); return; } } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], {type: 'application/zip'})); a.download = name; document.body.append(a); a.click(); a.remove();
+}
+function alertMsg(t) { const d = document.createElement('div'); d.className = 'msg bad'; d.textContent = t; $('outs').prepend(d); }
+const nameCache = {};
+async function songName(text) {
+  if (nameCache[text]) return nameCache[text];
+  if (!window.rkSpeak) return null;
+  try {
+    $('genInfo').textContent = 'A preparar a voz (só da primeira vez, cerca de 60 MB)…';
+    const blob = await window.rkSpeak(text, p => { if (p && p.total) $('genInfo').textContent = `A descarregar a voz: ${Math.round(p.loaded / p.total * 100)}%`; });
+    const b = await cueBuf({blob, buf: null});
+    return (nameCache[text] = b);
+  } catch (e) { alertMsg('Não consegui gerar o nome da música (' + (e.message || e) + '). Os ficheiros saem sem o nome.'); return null; }
+}
+function readme(song, inst) {
+  const lines = [`${song} · pacote para ${inst}`, '', 'Secções:'];
+  for (const s of S.sections) lines.push(`  ${fmtT(beatTime(beatOfBar(s.bar)))}  compasso ${s.bar}  ${s.name}${s.cues.length ? '  (deixas: ' + s.cues.join(' + ') + ')' : ''}`);
+  lines.push('', 'Gerado com a ferramenta de backing tracks Rockestra.', 'Pistas: karaoke-version.com (uso licenciado por música).');
+  return new TextEncoder().encode(lines.join('\r\n'));
+}
+$('gen').addEventListener('click', async () => {
+  if (!S.analysed) { show(3); $('anaInfo').textContent = 'Primeiro clica em Analisar a música.'; return; }
+  const names = instNames().filter((n, i) => { const c = document.querySelector(`[data-in="${i}"]`); return c && c.checked; });
+  if (!names.length) return;
+  const o = {back: $('oBack').checked, prac: $('oPrac').checked, split: $('oSplit').checked, click: $('oClick').checked, tabs: $('oTabs').checked};
+  const fmt = $('fmt').value, ext = '.' + fmt, song = safe($('song').value || 'Musica'), vC = +$('vClick').value, vQ = +$('vCue').value;
+  const btn = $('gen'); btn.disabled = true; $('genBarW').hidden = false; $('outs').innerHTML = ''; stopPlay();
+  const perInst = (o.back ? 1 : 0) + (o.prac ? 1 : 0) + (o.split ? 1 : 0), jobs = 1 + names.length * Math.max(1, perInst); let done = 0;
+  const tick = t => { $('genInfo').textContent = t; $('genBar').style.width = (done++ / jobs * 100) + '%'; };
+  try {
+    tick('A preparar click e deixas…');
+    const [k0L, k0R] = await renderClickCues(vC, vQ, 0, S.len);
+    // song name before everything: pad the start when there is no room
+    let nameBuf = null; if ($('oName').checked && $('song').value.trim()) { tick('A dizer o nome da música…'); nameBuf = await songName($('song').value.trim()); }
+    const plan = await cuePlan(), firstT = Math.min(S.len / SR, S.clicks.length ? S.clicks[0].t : beatTime(0), S.onset || 1e9, ...plan.map(x => x.t));
+    const P = nameBuf ? Math.max(0, Math.round((0.3 + nameBuf.duration + 0.6 - firstT) * SR)) : 0, LEN = S.len + P;
+    const kL = new Float32Array(LEN), kR = new Float32Array(LEN); kL.set(k0L, P); kR.set(k0R, P);
+    if (nameBuf) { const st = Math.round((firstT - nameBuf.duration - 0.6) * SR) + P, nL = nameBuf.getChannelData(0), nR = nameBuf.numberOfChannels > 1 ? nameBuf.getChannelData(1) : nL; for (let k = 0; k < nL.length; k++) { const i = st + k; if (i >= 0 && i < LEN) { kL[i] += nL[k] * vQ; kR[i] += nR[k] * vQ; } } }
+    const clickBytes = o.click ? await encode(kL, kR, fmt) : null;
+    const tabBytes = []; for (const t of S.tabs) tabBytes.push({t, b: new Uint8Array(await t.file.arrayBuffer())});
+    const packs = [];
+    for (const name of names) {
+      // backing = everything minus this instrument (sum of its stems)
+      const bL = new Float32Array(LEN), bR = new Float32Array(LEN); bL.set(S.total[0], P); bR.set(S.total[1], P);
+      for (const s of S.stems.filter(s => s.role === 'inst' && s.name === name)) { const [L, R] = await decodeFile(s.file); for (let i = 0; i < L.length; i++) { bL[i + P] -= L[i]; bR[i + P] -= R[i]; } }
+      const files = {}, base = `${song} - ${name}`;
+      if (o.back) { tick(`${name}: backing track…`); files[`${base} - Backing (sem ${name})${ext}`] = [await encode(bL, bR, fmt), {level: 0}]; }
+      if (o.prac || o.split) {
+        if (o.prac) { tick(`${name}: ensaio…`); const pL = new Float32Array(LEN), pR = new Float32Array(LEN); for (let i = 0; i < LEN; i++) { pL[i] = bL[i] + kL[i]; pR[i] = bR[i] + kR[i]; } files[`${base} - Ensaio (backing + click + deixas)${ext}`] = [await encode(pL, pR, fmt), {level: 0}]; }
+        if (o.split) { tick(`${name}: in-ears…`); const pL = new Float32Array(LEN), pR = new Float32Array(LEN); for (let i = 0; i < LEN; i++) { pL[i] = (kL[i] + kR[i]) * 0.5; pR[i] = (bL[i] + bR[i]) * 0.5; } files[`${base} - In-ears (click esq, banda dir)${ext}`] = [await encode(pL, pR, fmt), {level: 0}]; }
+      }
+      if (!perInst) tick(name);
+      if (clickBytes) files[`${song} - Click + deixas${ext}`] = [clickBytes, {level: 0}];
+      if (o.tabs) for (const {t, b} of tabBytes) if (t.inst === '*' || t.inst === name) files['Tabs/' + t.file.name] = [b, {level: 0}];
+      files['LEIA-ME.txt'] = readme(song, name);
+      const zip = fflate.zipSync(files); packs.push({name, file: `${base}.zip`, zip});
+      renderOut(packs); await sleep(0);
+    }
+    $('genBar').style.width = '100%'; $('genInfo').textContent = `Pronto: ${packs.length} pacotes.`;
+  } catch (e) { alertMsg('Erro ao gerar: ' + e.message); }
+  btn.disabled = false;
+});
+let PACKS = [];
+function renderOut(packs) {
+  PACKS = packs;
+  $('outs').innerHTML = '<table><tr><th>Pacote</th><th>Tamanho</th><th></th></tr>' + packs.map((p, i) => `<tr><td>${esc(p.name)}</td><td class="num">${(p.zip.length / 1048576).toFixed(1)} MB</td><td><button class="btn small main" data-dl="${i}">Descarregar ZIP</button></td></tr>`).join('') + '</table>';
+}
+$('outs').addEventListener('click', e => { const t = e.target; if (t.dataset.dl) { const p = PACKS[+t.dataset.dl]; saveFile(p.file, p.zip); } });
+
+/* ---------- start ---------- */
+show(0); rebuildCues();
+fetch('deixas/deixas.json').then(r => r.ok ? r.json() : []).catch(() => []).then(list => { S.site = (Array.isArray(list) ? list : []).map(x => ({name: String(x.name).normalize('NFC'), url: String(x.file), blob: null, buf: null, src: 'site'})); rebuildCues(); });
+openDB().then(async d => { db = d; const all = await dbAll(); S.mine = all.map(r => ({name: r.name, blob: r.blob, buf: null, src: 'tua'})); rebuildCues(); });
+if (!window.alphaTab) $('dropTabs').querySelector('span').textContent = 'Não consegui carregar o leitor de Guitar Pro: as tabs vão nos pacotes, mas as secções têm de ser marcadas à mão.';
+window.__S = S;
+}
+</script>
+</body>
+</html>
